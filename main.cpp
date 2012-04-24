@@ -1,8 +1,8 @@
 /** A sample/demo code for PCA9629
  *
- *  @author  Tedd OKANO, NXP Semiconductors
+ *  @author  Akifumi (Tedd) OKANO, NXP Semiconductors
  *  @version 1.0
- *  @date    03-Feb-2011
+ *  @date    24-Apr-2011
  *
  *  Released under the MIT License: http://mbed.org/license/mit
  *

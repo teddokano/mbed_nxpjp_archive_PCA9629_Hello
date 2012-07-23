@@ -1,22 +1,30 @@
-/** A sample/demo code for PCA9629
+/** A sample code for PCA9629
  *
  *  @author  Akifumi (Tedd) OKANO, NXP Semiconductors
- *  @version 1.0
- *  @date    24-Apr-2011
+ *  @version 1.1
+ *  @date    23-Jul-2012
+ *
+ *  revision history
+ *      version 1.0 (24-Apr-2011) : Initial version
+ *      version 1.1 (23-Jul-2012) : API modification
+ *                                  Correction for comments
  *
  *  Released under the MIT License: http://mbed.org/license/mit
  *
- *  An operation sample of PCU9629 stepper motor controller. 
- *  The mbed accesses the PCU9629 registers through I2C. 
+ *  An operation sample of PCU9629 stepper motor controller.
+ *  The mbed accesses the PCU9629 registers through I2C.
  *
  *  This sample code demonstrates 4 type of PCA9629 operation
+ *
+ *  About PCA9629:
+ *    http://www.nxp.com/products/interface_and_connectivity/i2c/i2c_bus_controller_and_bridge_ics/PCA9629PW.html
  */
 
 #include "mbed.h"
 #include "PCA9629.h"
 
 BusOut      leds( LED4, LED3, LED2, LED1 );
-PCA9629     motor_controller( p28, p27, 0x42 );
+PCA9629     motor_controller( p28, p27, 48 );  //  SDA, SCL, Steps/rotation, I2C_address (option)
 
 void motor_action_0( void );
 void motor_action_1( void );
@@ -29,32 +37,32 @@ int main() {
 
     while ( 1 ) {
         leds    = 0x1;
-        motor_action_0();
+        motor_action_0();   //  demo 0
 
         leds    = 0x3;
-        motor_action_1();
+        motor_action_1();   //  demo 1
 
         leds    = 0x7;
-        motor_action_2();
+        motor_action_2();   //  demo 2
 
         leds    = 0xF;
-        motor_action_3();
+        motor_action_3();   //  demo 3
     }
 }
 
 void motor_action_0( void ) {
 
     //  simple motor operation
-    //  the motor spins 2 times (100pps) for clockwise (CW), 1 time (50pps) for counter-clockwise. 
+    //  the motor spins 2 times (200pps) for clockwise (CW), 1 time (100pps) for counter-clockwise.
 
     motor_controller.stop();
     motor_controller.init_registers();
 
-    motor_controller.pps( PCA9629::CW, PCA9629::PRESCALER_FROM_40_TO_333333, 100 );
-    motor_controller.steps( PCA9629::CW, 96 );
+    motor_controller.pps( PCA9629::CW, 200 );
+    motor_controller.rotations_and_steps( PCA9629::CW, 0, 96 );
 
-    motor_controller.pps( PCA9629::CCW, PCA9629::PRESCALER_FROM_40_TO_333333, 50 );
-    motor_controller.steps( PCA9629::CCW, 48 );
+    motor_controller.pps( PCA9629::CCW, 100 );
+    motor_controller.rotations_and_steps( PCA9629::CCW, 0, 48 );
 
     for ( int i = 0; i < 2; i++ ) {
         motor_controller.start( PCA9629::CW );
@@ -129,7 +137,7 @@ void motor_action_3( void ) {
 
     for ( int i = 0; i < 2; i++ ) {
         for ( int s = 1; s <= 5; s++ ) {
-            motor_controller.pps( PCA9629::CCW, PCA9629::PRESCALER_FROM_40_TO_333333, 55 * s );
+            motor_controller.pps( PCA9629::CCW, 55 * s );
             motor_controller.start( PCA9629::CCW );
             wait( 1.0 );
             motor_controller.stop();
@@ -138,21 +146,21 @@ void motor_action_3( void ) {
 }
 
 void motor_action_CDE( void ) {
-    char    scale[ 8 ]  = { 4, 6, 8, 9, 11, 13, 15, 16 };  //   CDEFGABC from A
+    char    scale[ 8 ]  = { 4, 6, 8, 9, 11, 13, 15, 16 };  //   CDEFGABC (A=0)
     float   freq[ 8 ];
 
     for ( int i = 0; i < 8; i++ )
-        freq[ i ]   = 55.0 * pow( 2.0, (float)(scale[ i ]) / 12.0 );
+        freq[ i ]   = (440.0 / 8.0) * pow( 2.0, (float)(scale[ i ]) / 12.0 );
 
     motor_controller.stop();
     motor_controller.init_registers();
     motor_controller.rotations( PCA9629::CCW, 0xFFFF );
-    motor_controller.write( PCA9629::PHCNTL,0x1 );
+    motor_controller.write( PCA9629::PHCNTL, 0x1 );
 
     for ( int i = 0; i < 2; i++ ) {
         motor_controller.stop();
         for ( int s = 0; s < 8; s++ ) {
-            motor_controller.pps( PCA9629::CCW, PCA9629::PRESCALER_FROM_40_TO_333333, (int)(freq[ s ]) );
+            motor_controller.pps( PCA9629::CCW, freq[ s ] );
             motor_controller.start( PCA9629::CCW );
             wait( 1 );
 
